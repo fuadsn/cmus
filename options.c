@@ -65,6 +65,7 @@ int auto_reshuffle = 1;
 int confirm_run = 1;
 int resume_cmus = 0;
 int show_hidden = 0;
+int browser_ignore_case = 0;
 int show_current_bitrate = 0;
 int show_playback_position = 1;
 int show_remaining_time = 0;
@@ -963,6 +964,24 @@ static void toggle_show_hidden(void *data)
 	browser_reload();
 }
 
+static void get_browser_ignore_case(void *data, char *buf, size_t size)
+{
+	strscpy(buf, bool_names[browser_ignore_case], size);
+}
+
+static void set_browser_ignore_case(void *data, const char *buf)
+{
+	if (!parse_bool(buf, &browser_ignore_case))
+		return;
+	browser_reload();
+}
+
+static void toggle_browser_ignore_case(void *data)
+{
+	browser_ignore_case ^= 1;
+	browser_reload();
+}
+
 static void set_show_all_tracks_int(int); /* defined below */
 
 static void get_auto_expand_albums_follow(void *data, char *buf, size_t size)
@@ -1676,6 +1695,7 @@ static const struct {
 	DN(replaygain_preamp)
 	DT(resume)
 	DT(show_hidden)
+	DT(browser_ignore_case)
 	DT(auto_expand_albums_follow)
 	DT(auto_expand_albums_search)
 	DT(auto_expand_albums_selcur)

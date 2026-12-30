@@ -154,6 +154,7 @@ extern int auto_reshuffle;
 extern int confirm_run;
 extern int resume_cmus;
 extern int show_hidden;
+extern int browser_ignore_case;
 extern int show_current_bitrate;
 extern int show_playback_position;
 extern int show_remaining_time;

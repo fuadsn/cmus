@@ -27,6 +27,7 @@ struct browser_entry {
 	struct list_head node;
 
 	enum { BROWSER_ENTRY_DIR, BROWSER_ENTRY_FILE, BROWSER_ENTRY_PLLINE } type;
+	char *sort_key;
 	char name[];
 };
 

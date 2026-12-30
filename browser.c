@@ -25,6 +25,8 @@
 #include "misc.h"
 #include "options.h"
 #include "uchar.h"
+#include "u_collate.h"
+#include "convert.h"
 
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -68,6 +70,22 @@ static int hidden_filter(const char *name, const struct stat *s)
 	return 1;
 }
 
+/* Keep invalid filenames sortable without passing them to the UTF-8 routines. */
+static char *entry_sort_key(const char *name)
+{
+	char *utf8 = NULL, *key = NULL;
+
+	if (!using_utf8) {
+		if (utf8_encode(name, charset, &utf8))
+			return NULL;
+		name = utf8;
+	}
+	if (u_is_valid(name))
+		key = u_strcasecoll_key(name);
+	free(utf8);
+	return key;
+}
+
 /* only works for BROWSER_ENTRY_DIR and BROWSER_ENTRY_FILE */
 static int entry_cmp(const struct browser_entry *a, const struct browser_entry *b)
 {
@@ -78,10 +96,19 @@ static int entry_cmp(const struct browser_entry *a, const struct browser_entry *
 			return -1;
 		if (!strcmp(b->name, "../"))
 			return 1;
-		return strcmp(a->name, b->name);
-	}
-	if (b->type == BROWSER_ENTRY_DIR)
+	} else if (b->type == BROWSER_ENTRY_DIR) {
 		return 1;
+	}
+	if (browser_ignore_case) {
+		if (a->sort_key && b->sort_key) {
+			int cmp = strcmp(a->sort_key, b->sort_key);
+
+			if (cmp)
+				return cmp;
+		} else if (a->sort_key || b->sort_key) {
+			return a->sort_key ? -1 : 1;
+		}
+	}
 	return strcmp(a->name, b->name);
 }
 
@@ -111,6 +138,7 @@ static void free_browser_list(void)
 		struct browser_entry *entry;
 
 		entry = list_entry(item, struct browser_entry, node);
+		free(entry->sort_key);
 		free(entry);
 		item = next;
 	}
@@ -125,6 +153,7 @@ static int add_pl_line(void *data, const char *line)
 	e = xmalloc(sizeof(struct browser_entry) + name_size);
 	memcpy(e->name, line, name_size);
 	e->type = BROWSER_ENTRY_PLLINE;
+	e->sort_key = NULL;
 	list_add_tail(&e->node, &browser_head);
 	return 0;
 }
@@ -150,6 +179,7 @@ static int do_browser_load(const char *name)
 			struct browser_entry *parent_dir_e = xmalloc(sizeof(struct browser_entry) + 4);
 			strcpy(parent_dir_e->name, "../");
 			parent_dir_e->type = BROWSER_ENTRY_DIR;
+			parent_dir_e->sort_key = NULL;
 			list_add_tail(&parent_dir_e->node, &browser_head);
 
 			cmus_playlist_for_each(buf, size, 0, add_pl_line, NULL);
@@ -189,6 +219,7 @@ static int do_browser_load(const char *name)
 				e->name[len++] = '/';
 			}
 			e->name[len] = 0;
+			e->sort_key = browser_ignore_case ? entry_sort_key(e->name) : NULL;
 
 			item = browser_head.prev;
 			while (item != &browser_head) {
@@ -465,6 +496,7 @@ void browser_delete(void)
 			} else {
 				window_row_vanishes(browser_win, &sel);
 				list_del(&e->node);
+				free(e->sort_key);
 				free(e);
 			}
 		}

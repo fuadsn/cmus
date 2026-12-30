@@ -1229,6 +1229,12 @@ show_all_tracks (true)
 show_hidden (false)
 	Display hidden files in browser.
 
+browser_ignore_case (false)
+	Sort names in the file browser (5) without regard to case, using the
+	current locale. Directories still precede files, and the order of
+	entries within playlists does not change. Toggle this option with
+	*:toggle browser_ignore_case*.
+
 show_current_bitrate (false)
 	Display current bitrate in the status lines.
 
